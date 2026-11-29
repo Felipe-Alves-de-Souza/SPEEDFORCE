@@ -13,7 +13,7 @@ Um relógio inteligente fictício inspirado na Speed Force, que ajuda as pessoas
 
 SPEEDFORCE é um protótipo de landing page para um smartwatch de alta performance focado em foco, reflexos e produtividade. A página apresenta a proposta do produto, seus principais recursos (cronômetro de hiperfoco, sensor de reflexos e bateria cinética), uma seção em estilo HQ que conta a "origem" do produto, avaliações fictícias, uma oferta promocional e FAQ.
 
-Como o produto é exclusivo, o fluxo de conversão é uma **lista de espera**: a pessoa deixa o e-mail no modal e recebe, na caixa de entrada, um e-mail de confirmação da fila, enviado pelo **EmailJS** direto do front-end. Não há integração de pagamento nem backend nesta versão.
+Como o produto é exclusivo, o fluxo de conversão é uma **Reserva Prioritária na Lista de Espera**: a pessoa preenche nome completo, e-mail, edição de interesse e aceite de comunicações no modal, passa pela verificação de duplicidade no `localStorage`, recebe na caixa de entrada um e-mail de confirmação enviado pelo **EmailJS** direto do front-end e visualiza na tela o resumo do cadastro com a sua **posição na fila** (`#1`, `#2`, etc.). Não há integração de pagamento nem backend nesta versão.
 
 ## Jornada de construção
 
@@ -40,6 +40,7 @@ Como o produto é exclusivo, o fluxo de conversão é uma **lista de espera**: a
 - EmailJS (`@emailjs/browser`) para o e-mail de confirmação da lista de espera
 - CSS Modules para estilos por componente
 - Google Fonts (Bangers, Orbitron e Inter)
+- Testes E2E automatizados: Playwright (`@playwright/test`)
 - Ferramentas de lint: oxlint
 
 ### Organização do código
@@ -47,14 +48,16 @@ Como o produto é exclusivo, o fluxo de conversão é uma **lista de espera**: a
 O projeto separa dados, lógica de estado e interface (padrão **MVVM**):
 
 - **Model** — dados, regras e acesso a serviços externos, sem React e sem estado de UI:
-  - `src/data/content.js`: todo o conteúdo da página (menu, painéis da HQ, recursos, passos, avaliações, oferta, FAQ e textos do Hero, do Footer e do modal).
+  - `src/data/content.js`: todo o conteúdo da página (menu, painéis da HQ, recursos, passos, avaliações, oferta, edições da lista de espera, FAQ, textos do Hero/Footer/modal e mensagens de validação).
   - `src/model/services/emailService.js`: chama o EmailJS com as chaves do `.env` e limita o reenvio (`limitRate` de 15 segundos).
+  - `src/model/services/waitlistStorage.js`: gerencia a persistência local da lista de espera no `localStorage` (chave `speedforce_waitlist`), normalização de e-mail, verificação de duplicidade e cálculo da posição na fila.
 - **ViewModel** — hooks que guardam o estado e a lógica de tela e chamam o Model:
-  - `src/viewmodel/useWaitlistViewModel.js`: estados do envio (`idle`, `loading`, `success` e `error`), validação do e-mail e bloqueio de clique duplo.
-  - `src/hooks/useModal` (abertura/fechamento do modal, com focus trap e controle de rolagem), `useWaitlistForm` (validação do e-mail), `useAccordion` (FAQ) e `useMobileMenu` (menu hambúrguer no mobile).
+  - `src/viewmodel/useWaitlistViewModel.js`: estados do envio (`idle`, `loading`, `success` e `error`), validação individual por campo (`fieldErrors`), erro geral de submissão (`submitError`), bloqueio de e-mail duplicado antes do envio, integração com `sendWaitlistEmail` e gravação da reserva com posição na fila.
+  - `src/hooks/useModal` (abertura/fechamento do modal, com focus trap e controle de rolagem), `useWaitlistForm` (hook legado de formulário simples), `useAccordion` (FAQ) e `useMobileMenu` (menu hambúrguer no mobile).
 - **View** — `src/components/`: um componente por seção (`Hero`, `ComicStrip`, `Features`, `HowItWorks`, `Testimonials`, `Pricing`, `Faq`, `Footer`), além de `Header`, `Preloader`, `WaitlistModal` e componentes reutilizáveis (`Button`, `Section`, `Icons`, `ComicFx`). A View só recebe dados e callbacks do ViewModel, sem chamar serviços diretamente.
+- **Testes E2E** — `tests/waitlist.spec.js` e `playwright.config.js`: suíte automatizada com Playwright cobrindo validações, cadastro completo, bloqueio de duplicidade e reset do modal (com interceptação da rota do EmailJS via `page.route`).
 - `src/assets/`: imagens do relógio e dos painéis da HQ.
-- Arquivos na raiz: `AGENTS.md` (guia e regras para agentes de IA), `opencode.json` (configuração dos MCPs no OpenCode) e `.env.example` (modelo das variáveis de ambiente).
+- Arquivos na raiz: `AGENTS.md` (guia e regras para agentes de IA), `opencode.json` (configuração dos MCPs no OpenCode), `.env.example` (modelo das variáveis de ambiente) e `export-sessao-playwright.md` (relatório completo da sessão de implementação e testes com Playwright).
 
 ### Como rodar
 
@@ -64,6 +67,7 @@ O projeto separa dados, lógica de estado e interface (padrão **MVVM**):
 4. Rodar linter: `npm run lint`
 5. Build de produção: `npm run build`
 6. Servir build localmente: `npm run preview`
+7. Rodar testes E2E automatizados (Playwright): `npm run test:e2e`
 
 Observações:
 - Sem o `.env` preenchido, o formulário da lista de espera não consegue enviar o e-mail e mostra a mensagem de erro.
@@ -155,6 +159,13 @@ Pontos de atenção:
 
 Melhorias apontadas na revisão da Fase 1 que foram resolvidas na Fase 2: o menu móvel (hambúrguer) para telas pequenas e o focus trap mais robusto no modal. Ainda não aplicada: otimizar as imagens (WebP/AVIF com `srcset`) para reduzir o tempo de carregamento.
 
+### Fase 3: Reserva Prioritária e Testes Automatizados E2E com Playwright (novembro de 2026)
+
+1. **Evolução para Reserva Prioritária (MVVM):** o `WaitlistModal` passou a coletar **Nome completo** (mínimo 3 caracteres), **E-mail** (formato válido), **Edição de interesse** (select baseado nos planos da página) e **Checkbox de consentimento**. Cada campo exibe erros individuais acessíveis (`aria-invalid="true"` e `role="alert"`) que são limpos individualmente ao editar o campo.
+2. **Persistência e bloqueio de duplicidade (`localStorage`):** criado `waitlistStorage.js` (Model) usando a chave `speedforce_waitlist`. Antes de acionar o EmailJS, o ViewModel verifica se o e-mail normalizado em minúsculas já está cadastrado, bloqueando envios repetidos sem gastar a cota da API. Após o sucesso do envio, salva `{ name, email, edition, position }` e exibe na tela de confirmação o resumo completo e a **posição na fila (`#1`, `#2`, ...)**.
+3. **Validação no navegador e suíte E2E (`@playwright/test`):** criada a suíte `tests/waitlist.spec.js` com 5 testes automatizados que interceptam a rota do EmailJS (`**/api/v1.0/email/send`) com `page.route` retornando `200 OK` e limpam o `localStorage` no `beforeEach`.
+4. **Teste de falha intencional e reversão:** removida temporariamente a verificação `isEmailRegistered` em `useWaitlistViewModel.js` para validar que o Playwright detecta a regressão no teste de duplicidade (`1 failed, 4 passed`), revertendo em seguida para o estado 100% aprovado (`5 passed`). Todo o processo foi documentado em `export-sessao-playwright.md`.
+
 Decisões que marcam a evolução:
 - O visual deixou de ser "tech escuro" genérico e ganhou a identidade de gibi, ligada ao tema do Flash.
 - O conteúdo foi centralizado em um único arquivo de dados, o que facilita trocar textos e preços sem mexer nos componentes.
@@ -174,15 +185,16 @@ Landing page responsiva em português (pt-BR), com as seguintes partes:
 - **Avaliações:** depoimentos fictícios.
 - **Oferta:** SPEEDFORCE Flash Edition por R$ 1.799 (de R$ 2.499), ou 12x de R$ 149,92, em edição limitada de 1.000 unidades numeradas.
 - **FAQ:** perguntas sobre bateria, Sensor de Reflexos e sensores do relógio, em formato de acordeão.
-- **Lista de espera:** modal com validação do e-mail, estados de envio (`idle`, `loading`, `success` e `error`), bloqueio de clique duplo, limite de reenvio de 15 segundos e e-mail de confirmação enviado pelo EmailJS.
+- **Reserva Prioritária (Lista de espera):** modal completo com Nome completo, E-mail, Edição de interesse e aceite de avisos, validação individual por campo, estados de envio (`idle`, `loading`, `success` e `error`), bloqueio de e-mail duplicado no `localStorage`, e-mail de confirmação enviado pelo EmailJS e tela de sucesso exibindo os dados cadastrados e a posição na fila (`#1`).
+- **Testes E2E automatizados:** suíte Playwright (`npm run test:e2e`) validando erros de formulário vazio, nome curto/e-mail inválido, cadastro completo com posição `#1`, bloqueio de duplicidade e limpeza ao fechar/reabrir o modal.
 - **Acessibilidade e mobile:** skip link, ARIA, focus trap nos modais, menu hambúrguer e layout ajustado para celulares.
 
 ## Limitações da versão atual
 
 É um protótipo. Todo o conteúdo do produto é fictício.
 
-- Não existe backend nem banco de dados: a lista da fila **não é guardada em lugar nenhum**. Só o e-mail de confirmação é enviado.
-- Não existe pagamento nem checkout; "Comprar agora" é um mock.
+- Não existe backend nem banco de dados centralizado: os registros e a posição na fila são persistidos localmente no navegador do usuário via `localStorage` (`speedforce_waitlist`), enquanto o e-mail de confirmação é disparado pelo EmailJS.
+- Não existe pagamento nem checkout; "Comprar agora" abre o modal de reserva prioritária.
 - As mensagens de erro do EmailJS aparecem como a biblioteca devolve, em inglês e sem tradução.
 - O EmailJS no plano gratuito limita o envio a 200 requisições por mês.
 - As imagens ainda não foram otimizadas (WebP/AVIF).

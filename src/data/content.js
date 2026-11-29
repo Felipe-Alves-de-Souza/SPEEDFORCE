@@ -202,16 +202,39 @@ export const faqs = [
   },
 ]
 
+// Edições disponíveis para reserva: derivadas dos planos exibidos na seção de oferta.
+export const waitlistEditions = [
+  { value: 'flash-edition', label: `${pricing.name} — ${pricing.price}` },
+]
+
 export const modalContent = {
-  title: 'Entre na lista de espera',
-  subtitle: 'Seja o primeiro a ativar a Speed Force na Edição Limitada Flash.',
-  emailLabel: 'Seu melhor e-mail',
+  title: 'Reserva prioritária',
+  subtitle: 'Garanta seu lugar na fila da Edição Limitada Flash.',
+  nameLabel: 'Nome completo',
+  namePlaceholder: 'Barry Allen',
+  emailLabel: 'E-mail',
   emailPlaceholder: 'voce@email.com',
-  submitLabel: 'Entrar na lista',
-  successTitle: 'Você está na fila! ⚡',
-  successPrefix: 'Avisaremos',
-  successSuffix: 'assim que a Speed Force for liberada.',
+  editionLabel: 'Edição de interesse',
+  editionPlaceholder: 'Selecione uma edição',
+  consentLabel: 'Aceito receber novidades e avisos do lançamento',
+  submitLabel: 'Reservar meu lugar',
+  successTitle: 'Reserva confirmada! ⚡',
+  successText: 'Avisaremos você assim que chegar a sua vez de comprar.',
+  successNameLabel: 'Nome',
+  successEmailLabel: 'E-mail',
+  successEditionLabel: 'Edição',
+  successPositionLabel: 'Posição na fila',
   closeLabel: 'Fechar',
+}
+
+export const waitlistErrors = {
+  name: 'Informe seu nome completo (mínimo 3 caracteres).',
+  emailEmpty: 'Por favor, digite o seu e-mail.',
+  emailInvalid: 'Informe um e-mail válido (ex: voce@dominio.com).',
+  emailDuplicate: 'Este e-mail já está cadastrado na lista de espera.',
+  edition: 'Escolha uma edição de interesse.',
+  consent: 'Você precisa aceitar o recebimento de avisos para entrar na lista.',
+  submitFallback: 'Não foi possível enviar seu e-mail. Tente novamente.',
 }
 
 export const footerContent = {
